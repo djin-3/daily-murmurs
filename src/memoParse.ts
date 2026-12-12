@@ -43,9 +43,25 @@ function dedent(line: string): string {
 	return line;
 }
 
-/** A blank line, a new list item or a heading ends a memo's continuation lines. */
+/** A new list item, a heading or an unindented line ends a memo's continuation lines. */
 function endsContinuation(line: string): boolean {
-	return isBlank(line) || LIST_ITEM.test(line) || ANY_HEADING.test(line);
+	return LIST_ITEM.test(line) || ANY_HEADING.test(line) || !isIndented(line);
+}
+
+/**
+ * Line after the memo that starts at `start`. Indented lines continue the memo,
+ * and blank lines between them belong to it too. Blank lines with no indented
+ * line after them are left out, so they stay between memos.
+ */
+export function findMemoEnd(lines: string[], start: number, to: number): number {
+	let end = start + 1;
+	for (let i = start + 1; i < to; i++) {
+		const line = lines[i] ?? "";
+		if (isBlank(line)) continue;
+		if (endsContinuation(line)) break;
+		end = i + 1;
+	}
+	return end;
 }
 
 export interface ParseTarget {
@@ -79,12 +95,7 @@ function parseSection(split: SplitText, from: number, to: number, target: ParseT
 			i += 1;
 			continue;
 		}
-		let end = i + 1;
-		while (end < to) {
-			const next = split.lines[end] ?? "";
-			if (endsContinuation(next) || !isIndented(next)) break;
-			end += 1;
-		}
+		const end = findMemoEnd(split.lines, i, to);
 		const checkbox = parseCheckbox(match[1]);
 		const time = match[2] ?? null;
 		const first = match[3] ?? "";

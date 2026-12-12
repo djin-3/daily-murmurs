@@ -25,6 +25,10 @@ export default class DailyMurmursPlugin extends Plugin {
 	private epochs = new FileEpochs();
 	private pendingChanges = new PendingChanges();
 	private flushTimer: number | null = null;
+	/** Text last read into the index for each file, so a re-read of the same text is skipped. */
+	private appliedText = new Map<string, string>();
+	/** One post at a time, whichever view or key started it. */
+	private posting = false;
 
 	async onload(): Promise<void> {
 		this.settings = loadSettings(await this.loadData());
@@ -113,10 +117,16 @@ export default class DailyMurmursPlugin extends Plugin {
 		const files = this.pendingChanges.drain();
 		if (files.length === 0) return;
 		const config = this.dailyConfig();
+		let changed = false;
 		for (const file of files) {
-			if (isDailyNotePath(file.path, config)) this.applyFileMemos(file, await this.readMemos(file, config));
+			if (!isDailyNotePath(file.path, config)) continue;
+			const text = await this.app.vault.cachedRead(file);
+			// The plugin's own writes are already in the index; skip redrawing the list for them.
+			if (this.appliedText.get(file.path) === text) continue;
+			this.applyFileMemos(file, await this.readMemos(file, config, text), text);
+			changed = true;
 		}
-		this.refreshViews();
+		if (changed) this.refreshViews();
 	}
 
 	async saveSettings(): Promise<void> {
@@ -181,6 +191,7 @@ export default class DailyMurmursPlugin extends Plugin {
 	async rebuildIndex(): Promise<void> {
 		this.scanGen += 1;
 		this.index.clear();
+		this.appliedText.clear();
 		this.epochs.reset();
 		this.scanStatus = "idle";
 		this.indexReady = this.runScan();
@@ -228,20 +239,23 @@ export default class DailyMurmursPlugin extends Plugin {
 		return parseMemos(content, { heading: this.settings.heading, path: file.path, date });
 	}
 
-	private applyFileMemos(file: TFile, memos: Memo[]): void {
+	private applyFileMemos(file: TFile, memos: Memo[], text?: string): void {
 		this.epochs.bump(file.path);
 		this.index.replaceFile(file.path, memos);
+		if (text === undefined) this.appliedText.delete(file.path);
+		else this.appliedText.set(file.path, text);
 	}
 
 	/** Re-reads one file into the index, using the text just written when given. */
 	private async syncFile(file: TFile, text?: string): Promise<void> {
 		const config = this.dailyConfig();
 		if (!isDailyNotePath(file.path, config)) return;
-		this.applyFileMemos(file, await this.readMemos(file, config, text));
+		this.applyFileMemos(file, await this.readMemos(file, config, text), text);
 		this.refreshViews();
 	}
 
 	private onFileDelete(file: TFile): void {
+		this.appliedText.delete(file.path);
 		this.epochs.bump(file.path);
 		this.index.removeFile(file.path);
 		this.refreshViews();
@@ -249,6 +263,7 @@ export default class DailyMurmursPlugin extends Plugin {
 
 	private async onFileRename(file: TFile, oldPath: string): Promise<void> {
 		const config = this.dailyConfig();
+		this.appliedText.delete(oldPath);
 		this.epochs.bump(oldPath);
 		this.index.removeFile(oldPath);
 		if (isDailyNotePath(file.path, config)) {
@@ -272,6 +287,16 @@ export default class DailyMurmursPlugin extends Plugin {
 			new Notice("本文が空です");
 			return false;
 		}
+		if (this.posting) return false;
+		this.posting = true;
+		try {
+			return await this.writeMemo(input);
+		} finally {
+			this.posting = false;
+		}
+	}
+
+	private async writeMemo(input: { body: string; checkbox: Checkbox }): Promise<boolean> {
 		const config = this.dailyConfig();
 		const now = new Date();
 		const time = formatDate(now, this.settings.timeFormat || "HH:mm");
@@ -322,30 +347,41 @@ export default class DailyMurmursPlugin extends Plugin {
 	}
 
 	confirmDelete(memo: Memo): void {
-		new ConfirmDeleteModal(this.app, memo, () => void this.deleteAndArchive(memo)).open();
+		const archiveNote = this.settings.archiveDeleted ? normalizePath(this.settings.deleteNotePath) : null;
+		new ConfirmDeleteModal(this.app, memo, archiveNote, () => void this.deleteMemo(memo)).open();
 	}
 
-	/** Removes the memo from its daily note, then appends it to the delete note. */
-	private async deleteAndArchive(memo: Memo): Promise<void> {
+	/**
+	 * Removes the memo from its daily note. When archiving is on, the memo is
+	 * written to the delete note first, so a failed write never loses it.
+	 */
+	private async deleteMemo(memo: Memo): Promise<void> {
 		const file = this.app.vault.getAbstractFileByPath(memo.path);
 		if (!(file instanceof TFile)) {
 			new Notice("ノートが見つかりません");
 			return;
 		}
-		let extracted = "";
-		const removed = await this.processMemo(file, (text) => {
-			const result = removeMemo({ text, memo });
-			if (result.kind === "ok") extracted = result.extracted;
-			return result;
-		});
-		if (!removed) return;
-		try {
-			await this.appendDeleted(memo.date, extracted);
-			new Notice("メモを削除しました");
-		} catch (error) {
-			console.error("daily-murmurs: failed to append the deleted memo", error);
-			new Notice("デイリーノートからは消しましたが、削除ノートへ移せませんでした");
+		if (this.settings.archiveDeleted) {
+			// Check the memo is still as it was read before copying it anywhere.
+			if (removeMemo({ text: await this.app.vault.read(file), memo }).kind === "conflict") {
+				new Notice("ノートが他で変更されているため、削除できませんでした。タイムラインを更新します。");
+				await this.syncFile(file);
+				return;
+			}
+			try {
+				await this.appendDeleted(memo.date, memo.raw);
+			} catch (error) {
+				console.error("daily-murmurs: failed to write the deleted memo to the delete note", error);
+				new Notice("削除ノートに書き残せなかったため、メモは消していません");
+				return;
+			}
 		}
+		const removed = await this.processMemo(file, (text) => removeMemo({ text, memo }));
+		if (!removed) {
+			if (this.settings.archiveDeleted) new Notice("削除ノートには書き残しましたが、デイリーノートからは消せませんでした");
+			return;
+		}
+		new Notice("メモを削除しました");
 	}
 
 	private async appendDeleted(sourceDate: string, extracted: string): Promise<void> {

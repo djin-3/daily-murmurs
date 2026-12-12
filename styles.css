@@ -524,3 +524,15 @@
 .daily-murmurs-suggest-host .daily-murmurs-suggest {
 	pointer-events: auto;
 }
+
+/* 0.5.1: the post button shows at once that a post is under way and can't be pressed again. */
+.daily-murmurs-root button.daily-murmurs-post:active {
+	filter: brightness(0.9);
+}
+
+.daily-murmurs-root button.daily-murmurs-post:disabled,
+.daily-murmurs-root button.daily-murmurs-post.is-posting {
+	opacity: 0.6;
+	cursor: progress;
+	pointer-events: none;
+}

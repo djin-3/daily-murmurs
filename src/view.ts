@@ -26,6 +26,9 @@ export class DailyMurmursView extends ItemView {
 	private emptyEl: HTMLDivElement | null = null;
 	private hintEl: HTMLDivElement | null = null;
 	private taskBtnEl: HTMLButtonElement | null = null;
+	private postBtnEl: HTMLButtonElement | null = null;
+	/** True from the tap on 投稿 until the memo is written or the post fails. */
+	private posting = false;
 	private composerEl: HTMLDivElement | null = null;
 	private composerToggleEl: HTMLButtonElement | null = null;
 	private taskToggle = false;
@@ -203,9 +206,13 @@ export class DailyMurmursView extends ItemView {
 			this.syncTaskButton();
 		});
 		this.syncTaskButton();
-		actions
-			.createEl("button", { cls: "mod-cta daily-murmurs-post", text: "投稿", attr: { type: "button" } })
-			.addEventListener("click", () => void this.submit());
+		const postBtn = actions.createEl("button", { cls: "mod-cta daily-murmurs-post", text: "投稿", attr: { type: "button" } });
+		this.postBtnEl = postBtn;
+		// Keep the focus in the textarea: on a phone, moving it closes the keyboard,
+		// the layout jumps and the first tap can miss the button.
+		postBtn.addEventListener("mousedown", (event) => event.preventDefault());
+		taskBtn.addEventListener("mousedown", (event) => event.preventDefault());
+		postBtn.addEventListener("click", () => void this.submit());
 
 		this.syncComposer();
 		this.watchSize();
@@ -503,16 +510,40 @@ export class DailyMurmursView extends ItemView {
 
 	private async submit(): Promise<void> {
 		const input = this.inputEl;
-		if (!input) return;
-		if (await this.plugin.postMemo(input.value, this.taskToggle)) {
-			input.value = "";
-			if (!this.plugin.settings.keepTaskToggle) {
-				this.taskToggle = false;
-				this.syncTaskButton();
+		if (!input || this.posting) return;
+		if (!input.value.trim()) {
+			this.plugin.postMemo(input.value, this.taskToggle);
+			return;
+		}
+		this.setPosting(true);
+		try {
+			// Let the busy look paint before the note is written and the list is redrawn.
+			await nextFrame();
+			if (await this.plugin.postMemo(input.value, this.taskToggle)) {
+				input.value = "";
+				if (!this.plugin.settings.keepTaskToggle) {
+					this.taskToggle = false;
+					this.syncTaskButton();
+				}
+				this.autosize(input);
 			}
-			this.autosize(input);
+		} finally {
+			this.setPosting(false);
 			input.focus();
 		}
+	}
+
+	/** Shows at once that the post is under way, and blocks another post until it ends. */
+	private setPosting(posting: boolean): void {
+		this.posting = posting;
+		const button = this.postBtnEl;
+		if (button) {
+			button.disabled = posting;
+			button.classList.toggle("is-posting", posting);
+			button.setText(posting ? "投稿中…" : "投稿");
+			button.setAttribute("aria-busy", posting ? "true" : "false");
+		}
+		if (this.inputEl) this.inputEl.readOnly = posting;
 	}
 
 	private watchSize(): void {
@@ -594,4 +625,9 @@ function fitTextarea(el: HTMLTextAreaElement, minRows: number, maxHeight: number
 	const height = Math.min(maxHeight, Math.max(minHeight, el.scrollHeight));
 	el.style.height = `${height}px`;
 	el.style.overflowY = el.scrollHeight > maxHeight + 1 ? "auto" : "hidden";
+}
+
+/** Resolves after the browser has had a chance to paint. */
+function nextFrame(): Promise<void> {
+	return new Promise((resolve) => window.requestAnimationFrame(() => window.setTimeout(resolve, 0)));
 }

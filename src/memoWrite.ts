@@ -26,7 +26,8 @@ interface MemoLines {
 export function formatMemo(memo: MemoLines): string {
 	const newline = memo.newline ?? "\n";
 	const checkbox = memo.checkbox ?? { kind: "none" };
-	const lines = memo.body.replace(/(?:\r?\n)+$/, "").split(/\r?\n/);
+	const lines = memo.body.split(/\r?\n/);
+	while (lines.length > 1 && (lines[lines.length - 1] ?? "").trim() === "") lines.pop();
 	const first = lines[0] ?? "";
 	const rest = lines.slice(1);
 	let head = "-";
@@ -34,7 +35,8 @@ export function formatMemo(memo: MemoLines): string {
 	head += " ";
 	if (memo.time) head += `${memo.time} `;
 	head += first;
-	return [head, ...rest.map((line) => `\t${line}`)].join(newline) + newline;
+	// A blank line inside the memo is written empty; the indented lines after it keep it in the memo.
+	return [head, ...rest.map((line) => (line.trim() === "" ? "" : `\t${line}`))].join(newline) + newline;
 }
 
 /**

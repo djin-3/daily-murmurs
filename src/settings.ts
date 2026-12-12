@@ -5,7 +5,9 @@ export interface DailyMurmursSettings {
 	/** Heading in the daily note that holds the memos. */
 	heading: string;
 	timeFormat: string;
-	/** Note that receives deleted memos. */
+	/** When true, a deleted memo is also written to the delete note. Off: it is only taken out of the daily note. */
+	archiveDeleted: boolean;
+	/** Note that receives deleted memos when archiveDeleted is on. */
 	deleteNotePath: string;
 	keepTaskToggle: boolean;
 	displayCount: number;
@@ -22,6 +24,7 @@ const DEFAULT_HEADING = "## 日常の呟き";
 export const DEFAULT_SETTINGS: DailyMurmursSettings = {
 	heading: DEFAULT_HEADING,
 	timeFormat: "HH:mm",
+	archiveDeleted: false,
 	deleteNotePath: "delete.md",
 	keepTaskToggle: false,
 	displayCount: 50,
@@ -43,6 +46,7 @@ export function loadSettings(data: unknown): DailyMurmursSettings {
 	if (typeof raw.folder === "string") settings.folder = raw.folder;
 	if (typeof raw.format === "string" && raw.format.trim()) settings.format = raw.format;
 	if (typeof raw.template === "string") settings.template = raw.template;
+	if (typeof raw.archiveDeleted === "boolean") settings.archiveDeleted = raw.archiveDeleted;
 	if (typeof raw.keepTaskToggle === "boolean") settings.keepTaskToggle = raw.keepTaskToggle;
 	const count = parseDisplayCount(raw.displayCount);
 	if (count !== undefined) settings.displayCount = count;
@@ -98,14 +102,27 @@ export class DailyMurmursSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("削除メモの保存先")
-			.setDesc("削除したメモを、元の日付つきでこのノートへ移す。")
-			.addText((text) =>
-				text.setValue(this.plugin.settings.deleteNotePath).onChange(async (value) => {
-					this.plugin.settings.deleteNotePath = value.trim() || DEFAULT_SETTINGS.deleteNotePath;
+			.setName("削除したメモを別のノートに残す")
+			.setDesc("オフなら、削除したメモはデイリーノートから消すだけ。オンなら、下のノートへ元の日付つきで書き残してから消す。")
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.settings.archiveDeleted).onChange(async (value) => {
+					this.plugin.settings.archiveDeleted = value;
 					await this.plugin.saveSettings();
+					this.display();
 				}),
 			);
+
+		if (this.plugin.settings.archiveDeleted) {
+			new Setting(containerEl)
+				.setName("削除メモの保存先")
+				.setDesc("削除したメモを書き残すノート。")
+				.addText((text) =>
+					text.setValue(this.plugin.settings.deleteNotePath).onChange(async (value) => {
+						this.plugin.settings.deleteNotePath = value.trim() || DEFAULT_SETTINGS.deleteNotePath;
+						await this.plugin.saveSettings();
+					}),
+				);
+		}
 
 		new Setting(containerEl)
 			.setName("表示件数")
