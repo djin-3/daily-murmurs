@@ -58,7 +58,9 @@ export class MemoIndex {
 /** Newer date first; then newer time; memos with a time before those without; then lower in the note first. */
 function newestFirst(a: Memo, b: Memo): number {
 	if (a.date !== b.date) return a.date < b.date ? 1 : -1;
-	if (a.time && b.time && a.time !== b.time) return a.time < b.time ? 1 : -1;
+	const at = a.timeKey ?? a.time;
+	const bt = b.timeKey ?? b.time;
+	if (at && bt && at !== bt) return at < bt ? 1 : -1;
 	if (a.time && !b.time) return -1;
 	if (!a.time && b.time) return 1;
 	return b.startLine - a.startLine;

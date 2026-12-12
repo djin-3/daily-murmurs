@@ -64,6 +64,7 @@ export interface ScanOptions {
 	files: { path: string; basename: string }[];
 	config: DailyConfig;
 	heading: string;
+	timeFormat?: string;
 	read: (path: string) => Promise<string>;
 	index: MemoIndex;
 	firstBatchMemos?: number;
@@ -93,7 +94,7 @@ export async function scanDailyNotes(options: ScanOptions): Promise<void> {
 		const gen = epoch.peek(file.path);
 		const text = await options.read(file.path);
 		if (cancelled() || !epoch.isCurrent(file.path, gen)) return;
-		const memos = parseMemos(text, { heading: options.heading, path: file.path, date: file.date });
+		const memos = parseMemos(text, { heading: options.heading, timeFormat: options.timeFormat, path: file.path, date: file.date });
 		options.index.replaceFile(file.path, memos);
 	};
 

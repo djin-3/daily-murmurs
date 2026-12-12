@@ -96,22 +96,59 @@ function fillTemplate(content: string, date: Date, title: string): string {
 	return out;
 }
 
-interface TemplaterPlugin {
-	templater?: {
-		create_new_note_from_template?: (
-			template: TFile,
-			folder: string,
-			filename: string,
-			openNewNote: boolean,
-		) => Promise<unknown>;
-	};
+interface Templater {
+	create_new_note_from_template?: (
+		template: TFile | string,
+		folder?: TFolder | string,
+		filename?: string,
+		openNewNote?: boolean,
+	) => Promise<TFile | undefined>;
 }
 
-function templaterPlugin(app: App): TemplaterPlugin | null {
+/** Templater's object that owns create_new_note_from_template, when Templater is installed and on. */
+function templaterApi(app: App): Templater | null {
 	const plugins = (app as unknown as { plugins?: { plugins?: unknown } }).plugins;
 	if (!plugins || !isRecord(plugins.plugins)) return null;
-	const templater = plugins.plugins["templater-obsidian"];
-	return isRecord(templater) ? (templater as TemplaterPlugin) : null;
+	const plugin = plugins.plugins["templater-obsidian"];
+	if (!isRecord(plugin) || !isRecord(plugin.templater)) return null;
+	return plugin.templater as Templater;
+}
+
+/**
+ * Creates the note with Templater. The method is called on its own object,
+ * because it reads this.plugin; 0.5.0 called it detached, so it threw and the
+ * note was made with the plain template instead. Returns null when Templater
+ * is missing or did not make the note at the expected path.
+ */
+async function createWithTemplater(
+	app: App,
+	template: TFile,
+	folder: string,
+	title: string,
+	path: string,
+): Promise<TFile | null> {
+	const templater = templaterApi(app);
+	if (!templater || typeof templater.create_new_note_from_template !== "function") return null;
+	try {
+		if (folder) await ensureFolder(app, folder);
+		// Templater puts the note in the default new-note folder when the folder is empty, so pass the root itself.
+		const target = folder ? app.vault.getAbstractFileByPath(folder) : app.vault.getRoot();
+		const created = await templater.create_new_note_from_template(
+			template,
+			target instanceof TFolder ? target : folder,
+			title,
+			false,
+		);
+		// Templater returns nothing when it could not fill the template (it shows its own notice).
+		if (!(created instanceof TFile)) return null;
+		if (created.path === path) return created;
+		const atPath = app.vault.getAbstractFileByPath(path);
+		if (atPath instanceof TFile) return atPath;
+		console.error(`daily-murmurs: Templater made ${created.path} instead of ${path}`);
+	} catch (error) {
+		console.error("daily-murmurs: Templater could not create today's note", error);
+	}
+	return null;
 }
 
 /**
@@ -127,22 +164,19 @@ export async function getOrCreateDailyNote(app: App, config: DailyConfig, date: 
 	const slash = path.lastIndexOf("/");
 	const folder = slash >= 0 ? path.slice(0, slash) : "";
 	const template = findTemplate(app, config.template);
-	// Kept as in 0.5.0: the method is called detached from its object.
-	const createFromTemplate = templaterPlugin(app)?.templater?.create_new_note_from_template;
 
-	if (template && typeof createFromTemplate === "function") {
-		try {
-			if (folder && !(app.vault.getAbstractFileByPath(folder) instanceof TFolder)) await ensureFolder(app, folder);
-			await createFromTemplate(template, folder, title, false);
-			const created = app.vault.getAbstractFileByPath(path);
-			if (created instanceof TFile) return created;
-		} catch (error) {
-			console.error("daily-murmurs: Templater could not create today's note", error);
-		}
+	if (template) {
+		const created = await createWithTemplater(app, template, folder, title, path);
+		if (created) return created;
 	}
 
 	if (folder) await ensureFolder(app, folder);
-	let content = "";
-	if (template) content = fillTemplate(await app.vault.read(template), date, title);
+	const content = template ? fillTemplate(await app.vault.read(template), date, title) : "";
+	// Templater may have left an empty note behind when it failed partway.
+	const leftover = app.vault.getAbstractFileByPath(path);
+	if (leftover instanceof TFile) {
+		if (content) await app.vault.process(leftover, (current) => (current.trim() === "" ? content : current));
+		return leftover;
+	}
 	return app.vault.create(path, content);
 }

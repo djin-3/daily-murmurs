@@ -23,6 +23,7 @@
 | `src/settings.ts` | 設定と設定画面 |
 | `src/dateFormat.ts` | 日付の書式と読み取り |
 | `src/dailyNote.ts` | デイリーノートの場所の解決と作成（Templater 対応） |
+| `src/timeFormat.ts` | 設定した時刻の形式と HH:mm でメモの時刻を読み戻す |
 | `src/tags.ts` | タグの解析、検索、タグ候補の並べ方 |
 | `src/memoIndex.ts` | メモのインデックスと表示件数 |
 | `src/noteText.ts` | 改行を保ったままの行操作 |

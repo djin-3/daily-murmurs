@@ -12,7 +12,10 @@ export interface Memo {
 	startLine: number;
 	/** Line after the memo's last line (exclusive). */
 	endLine: number;
+	/** The time exactly as written in the note. */
 	time: string | null;
+	/** The time as "HH:mm" for sorting, when the format has an hour or minute. */
+	timeKey: string | null;
 	checkbox: Checkbox;
 	/** The memo's lines exactly as they are in the note, newlines included. */
 	raw: string;

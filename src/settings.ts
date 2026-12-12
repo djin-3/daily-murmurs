@@ -93,11 +93,12 @@ export class DailyMurmursSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("時刻の形式")
-			.setDesc("投稿時に付ける時刻。既定は HH:mm。")
+			.setDesc("投稿時に付ける時刻。既定は HH:mm。HH が時、mm が分で、ほかの文字はそのまま入る。形式を変えても、HH:mm で書いたメモは時刻として読める。")
 			.addText((text) =>
 				text.setValue(this.plugin.settings.timeFormat).onChange(async (value) => {
 					this.plugin.settings.timeFormat = value.trim() || DEFAULT_SETTINGS.timeFormat;
 					await this.plugin.saveSettings();
+					this.plugin.rebuildIndex();
 				}),
 			);
 

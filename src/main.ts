@@ -209,6 +209,7 @@ export default class DailyMurmursPlugin extends Plugin {
 			files: this.app.vault.getMarkdownFiles(),
 			config,
 			heading: this.settings.heading,
+			timeFormat: this.settings.timeFormat,
 			read: async (path) => {
 				const file = this.app.vault.getAbstractFileByPath(path);
 				return file instanceof TFile ? this.app.vault.cachedRead(file) : "";
@@ -236,7 +237,7 @@ export default class DailyMurmursPlugin extends Plugin {
 		const date = parseDate(file.basename, config.format || "YYYY-MM-DD");
 		if (!date) return [];
 		const content = text ?? (await this.app.vault.cachedRead(file));
-		return parseMemos(content, { heading: this.settings.heading, path: file.path, date });
+		return parseMemos(content, { heading: this.settings.heading, timeFormat: this.settings.timeFormat, path: file.path, date });
 	}
 
 	private applyFileMemos(file: TFile, memos: Memo[], text?: string): void {

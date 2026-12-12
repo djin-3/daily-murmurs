@@ -1,9 +1,10 @@
 import { extractTags } from "./tags";
 import { isBlank, sliceLines, splitText, type SplitText } from "./noteText";
+import { matchTime } from "./timeFormat";
 import type { Checkbox, Memo } from "./types";
 
-/** "- [ ] 12:34 body": optional checkbox, optional HH:mm time, then the body. */
-const MEMO_LINE = /^-(?: (\[[ xX]\]))? (?:(\d{2}:\d{2})(?:[ \t]+)?)?(.*)$/;
+/** "- [ ] 12:34 body": optional checkbox, then the rest (an optional time and the body). */
+const MEMO_LINE = /^-(?: (\[[ xX]\]))? (.*)$/;
 /** A # or ## heading ends the memo section. */
 const SECTION_END = /^#{1,2}(?:\s|$)/;
 const ANY_HEADING = /^#{1,6}(?:\s|$)/;
@@ -68,6 +69,8 @@ export interface ParseTarget {
 	heading: string;
 	path: string;
 	date: string;
+	/** Time format from the settings. HH:mm is always read too. */
+	timeFormat?: string;
 }
 
 /** Every memo under each copy of the heading in a daily note. */
@@ -97,8 +100,9 @@ function parseSection(split: SplitText, from: number, to: number, target: ParseT
 		}
 		const end = findMemoEnd(split.lines, i, to);
 		const checkbox = parseCheckbox(match[1]);
-		const time = match[2] ?? null;
-		const first = match[3] ?? "";
+		const timed = matchTime(match[2] ?? "", target.timeFormat);
+		const time = timed ? timed.time : null;
+		const first = timed ? timed.rest : (match[2] ?? "");
 		const rest = split.lines.slice(i + 1, end).map(dedent);
 		const body = [first, ...rest].join("\n");
 		out.push({
@@ -107,6 +111,7 @@ function parseSection(split: SplitText, from: number, to: number, target: ParseT
 			startLine: i,
 			endLine: end,
 			time,
+			timeKey: timed ? timed.key : null,
 			checkbox,
 			raw: sliceLines(split, i, end),
 			body,
