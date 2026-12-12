@@ -6,7 +6,8 @@
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-		"typecheck": "tsc -noEmit -skipLibCheck"
+		"typecheck": "tsc -noEmit -skipLibCheck",
+		"release": "npm run build && node scripts/release.mjs"
 	},
 	"keywords": ["obsidian", "obsidian-plugin"],
 	"author": "Djin-3",
