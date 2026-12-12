@@ -2,6 +2,21 @@
 
 デイリーノートの見出しの下に書いたメモを、サイドバーのタイムラインで読み書きする Obsidian プラグインです。
 
+## ダウンロードと入れ方
+
+まだ Obsidian の公式コミュニティプラグイン一覧には登録されていないので、手動で入れます。
+
+1. [最新のリリース](https://github.com/djin-3/daily-murmurs/releases/latest)を開き、Assets にある `daily-murmurs.zip` をダウンロードします。リリースにある「Source code」はリポジトリ一式で、プラグインではありません。
+2. 保管庫の `.obsidian/plugins/` に `daily-murmurs` フォルダを作り、zip をその中に展開します。zip の中身はフォルダなしの `main.js`・`manifest.json`・`styles.css` の 3 ファイルで、リリースには同じものが 1 つずつも置いてあるので、3 ファイルを直接置いてもかまいません。
+3. 更新するときは 3 ファイルを上書きします。設定の `data.json` は上書きしないでください。
+4. Obsidian を再起動し、設定のコミュニティプラグインで **Daily Murmurs** を有効にします。
+
+BRAT など、GitHub のリリースからこの 3 ファイルを取得するツールでも入れられます。
+
+### Download and install (English)
+
+Daily Murmurs is not yet listed in Obsidian's Community Plugins directory. Download `daily-murmurs.zip` from the [latest release](https://github.com/djin-3/daily-murmurs/releases/latest) and unzip it into `<your vault>/.obsidian/plugins/daily-murmurs/` (create the folder first; the zip holds `main.js`, `manifest.json` and `styles.css` with no folder). When updating, overwrite those three files but keep `data.json`, which holds your settings. Then restart Obsidian and enable **Daily Murmurs** in Community Plugins. The release's "Source code" archives are the repository, not the plugin. BRAT also works.
+
 このソースは、失われた TypeScript の元ファイルの代わりに、配布していた 0.5.0 の `main.js` から書き起こしたものです。挙動は 0.5.0 と同じになるように書いています。
 
 ## できること
