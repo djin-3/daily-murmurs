@@ -1,0 +1,526 @@
+/* Daily Murmurs: sidebar timeline, sized to the view width */
+
+.workspace-leaf-content[data-type="daily-murmurs"] .view-content {
+	padding: 0;
+	overflow: hidden;
+	min-width: 0;
+}
+
+.daily-murmurs-root {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	width: 100%;
+	min-width: 0;
+	min-height: 0;
+	padding: 0;
+	overflow: hidden;
+	container-type: inline-size;
+	container-name: daily-murmurs;
+}
+
+.daily-murmurs-header {
+	flex: 0 0 auto;
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	flex-wrap: nowrap;
+	gap: 2px;
+	padding: 4px 6px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	background-color: var(--background-primary);
+	min-width: 0;
+}
+
+.daily-murmurs-compose {
+	flex: 0 0 auto;
+	padding: 8px 10px 6px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	background-color: var(--background-primary);
+}
+
+.daily-murmurs-compose.is-collapsed {
+	display: none;
+}
+
+.daily-murmurs-input,
+.daily-murmurs-edit,
+.daily-murmurs-search {
+	box-sizing: border-box;
+	font-size: var(--font-ui-small, 13px);
+	line-height: 1.45;
+	padding: 5px 8px;
+	border-radius: var(--radius-s, 6px);
+	border: 1px solid var(--background-modifier-border);
+	background-color: var(--background-primary);
+	color: var(--text-normal);
+}
+
+.daily-murmurs-input::placeholder,
+.daily-murmurs-search::placeholder {
+	color: var(--text-faint, var(--text-muted));
+	opacity: 1;
+}
+
+.daily-murmurs-input,
+.daily-murmurs-edit {
+	display: block;
+	width: 100%;
+	resize: none;
+	min-height: 0;
+	overflow-y: hidden;
+}
+
+.daily-murmurs-compose-actions,
+.daily-murmurs-card-actions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-top: 4px;
+}
+
+.daily-murmurs-compose-actions {
+	justify-content: space-between;
+}
+
+.daily-murmurs-card-actions {
+	justify-content: flex-end;
+}
+
+.daily-murmurs-root button.daily-murmurs-task-toggle,
+.daily-murmurs-root button.clickable-icon.daily-murmurs-task-toggle {
+	flex: 0 0 auto;
+	width: 24px;
+	height: 24px;
+	min-width: 24px;
+	min-height: 24px;
+	padding: 0;
+	margin: 0;
+	border: none;
+	box-shadow: none;
+	border-radius: var(--radius-s, 4px);
+	background: transparent;
+	color: var(--text-muted);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.daily-murmurs-root button.daily-murmurs-task-toggle svg {
+	width: 16px;
+	height: 16px;
+}
+
+.daily-murmurs-root button.daily-murmurs-task-toggle.is-on {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border-color: transparent;
+}
+
+.daily-murmurs-btn,
+.daily-murmurs-root button.daily-murmurs-post {
+	min-height: 24px;
+	height: 24px;
+	min-width: 0;
+	padding: 0 8px;
+	border-radius: var(--radius-s, 6px);
+	border: 1px solid var(--background-modifier-border);
+	background-color: var(--background-secondary);
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller, 12px);
+	font-weight: 600;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.daily-murmurs-btn-primary,
+.daily-murmurs-root button.daily-murmurs-post {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border-color: transparent;
+}
+
+.daily-murmurs-btn-danger {
+	color: var(--text-error, #c33);
+}
+
+.daily-murmurs-search-wrap {
+	display: flex;
+	align-items: center;
+	flex: 0 0 24px;
+	width: 24px;
+	max-width: 24px;
+	min-width: 24px;
+	min-height: 24px;
+	height: 24px;
+	overflow: hidden;
+	box-sizing: border-box;
+	border: 1px solid transparent;
+	border-radius: var(--radius-s, 6px);
+	background-color: transparent;
+	transition:
+		flex-grow 200ms ease,
+		flex-basis 200ms ease,
+		width 200ms ease,
+		max-width 200ms ease,
+		border-color 160ms ease,
+		background-color 160ms ease;
+}
+
+.daily-murmurs-search-wrap.is-open {
+	flex: 1 1 auto;
+	width: auto;
+	max-width: 100%;
+	min-width: 0;
+	border-color: var(--background-modifier-border);
+	background-color: var(--background-primary);
+}
+
+.daily-murmurs-search-wrap .daily-murmurs-search {
+	flex: 1 1 auto;
+	width: 100%;
+	min-width: 0;
+	min-height: 0;
+	height: 22px;
+	margin: 0;
+	padding: 0 6px 0 0;
+	border: none;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	appearance: none;
+	-webkit-appearance: none;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 160ms ease;
+}
+
+.daily-murmurs-search-wrap.is-open .daily-murmurs-search {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.daily-murmurs-search::-webkit-search-decoration {
+	-webkit-appearance: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.daily-murmurs-search-wrap,
+	.daily-murmurs-search-wrap .daily-murmurs-search {
+		transition: none;
+	}
+}
+
+.daily-murmurs-root button.daily-murmurs-search-toggle,
+.daily-murmurs-root button.clickable-icon.daily-murmurs-search-toggle,
+.daily-murmurs-root button.daily-murmurs-composer-toggle,
+.daily-murmurs-root button.clickable-icon.daily-murmurs-composer-toggle {
+	flex: 0 0 auto;
+	width: 24px;
+	height: 24px;
+	min-width: 24px;
+	min-height: 24px;
+	padding: 0;
+	margin: 0;
+	border: none;
+	box-shadow: none;
+	border-radius: var(--radius-s, 4px);
+	background: transparent;
+	color: var(--text-muted);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.daily-murmurs-root button.daily-murmurs-search-toggle svg,
+.daily-murmurs-root button.daily-murmurs-composer-toggle svg {
+	width: 16px;
+	height: 16px;
+}
+
+.daily-murmurs-root button.daily-murmurs-search-toggle.is-active {
+	color: var(--interactive-accent);
+}
+
+.daily-murmurs-suggest {
+	box-sizing: border-box;
+	overflow: auto;
+	background-color: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s, 6px);
+	box-shadow: var(--shadow-s, 0 4px 16px rgba(0, 0, 0, 0.35));
+	padding: 4px 0;
+}
+
+.daily-murmurs-suggest-item {
+	display: flex;
+	align-items: center;
+	padding: 4px 10px;
+	min-height: 24px;
+	cursor: pointer;
+	font-size: var(--font-ui-small, 13px);
+	color: var(--text-normal);
+}
+
+.daily-murmurs-suggest-item.is-active,
+.daily-murmurs-suggest-item:hover {
+	background-color: var(--background-modifier-hover, var(--background-secondary));
+}
+
+.daily-murmurs-suggest-tag {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.daily-murmurs-list {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+.daily-murmurs-empty {
+	padding: 16px 10px;
+	color: var(--text-muted);
+	text-align: center;
+	font-size: var(--font-ui-small, 13px);
+}
+
+.daily-murmurs-scan-hint {
+	flex: 0 0 auto;
+	padding: 6px 10px;
+	font-size: var(--font-ui-small, 13px);
+	color: var(--text-muted);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.daily-murmurs-card {
+	padding: 8px 10px 10px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.daily-murmurs-card-meta {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 2px;
+}
+
+.daily-murmurs-root button.daily-murmurs-stamp,
+.daily-murmurs-root button.daily-murmurs-check,
+.daily-murmurs-root button.daily-murmurs-tag {
+	appearance: none;
+	-webkit-appearance: none;
+	border: none;
+	box-shadow: none;
+	background: transparent;
+	background-color: transparent;
+	color: var(--text-muted);
+	cursor: pointer;
+	padding: 0;
+	border-radius: 0;
+	font-weight: 400;
+}
+
+.daily-murmurs-root button.daily-murmurs-stamp {
+	font-size: var(--font-ui-smaller, 0.8em);
+	line-height: 1.4;
+	font-weight: 400;
+	color: var(--text-muted);
+	text-align: left;
+	min-height: 0;
+	padding: 2px 0;
+}
+
+.daily-murmurs-root button.daily-murmurs-check {
+	width: 28px;
+	min-width: 28px;
+	min-height: 28px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--text-muted);
+	flex: 0 0 auto;
+}
+
+.daily-murmurs-root button.daily-murmurs-check.is-done {
+	color: var(--interactive-accent);
+}
+
+.daily-murmurs-card-body,
+.daily-murmurs-card-body * {
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.daily-murmurs-card-body {
+	font-size: var(--font-ui-small, 0.875rem);
+	line-height: 1.5;
+	word-break: break-word;
+	overflow-wrap: anywhere;
+	color: var(--text-normal);
+}
+
+.daily-murmurs-card-body > :first-child {
+	margin-top: 0;
+}
+
+.daily-murmurs-card-body > :last-child {
+	margin-bottom: 0;
+}
+
+.daily-murmurs-card-body img,
+.daily-murmurs-card-body .internal-embed {
+	max-width: 100%;
+	height: auto;
+	border-radius: 6px;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.daily-murmurs-root button.daily-murmurs-tag {
+	display: inline-block;
+	white-space: nowrap;
+	word-break: normal;
+	overflow-wrap: normal;
+	vertical-align: baseline;
+	line-height: inherit;
+	min-height: 0;
+	padding: 0 0.15em;
+	border-radius: 0;
+	color: var(--text-accent);
+	font-size: inherit;
+}
+
+.daily-murmurs-delete-preview {
+	max-height: 8em;
+	overflow: auto;
+	white-space: pre-wrap;
+	word-break: break-word;
+	padding: 8px 10px;
+	border-radius: 8px;
+	background-color: var(--background-secondary);
+	font-size: var(--font-ui-small, 0.875rem);
+}
+
+/* Narrow sidebar: wrap the filter row and tighten spacing. */
+@container daily-murmurs (max-width: 260px) {
+	.daily-murmurs-header {
+		padding: 3px 4px;
+		gap: 2px;
+	}
+
+	.daily-murmurs-compose {
+		padding: 6px 6px 4px;
+	}
+
+	.daily-murmurs-search-wrap.is-open .daily-murmurs-search {
+		min-width: 0;
+	}
+
+	.daily-murmurs-card {
+		padding: 6px 6px 8px;
+	}
+
+	.daily-murmurs-compose-actions,
+	.daily-murmurs-card-actions {
+		margin-top: 4px;
+		gap: 4px;
+	}
+}
+
+/* Phone: keep tappable targets. Do not use a window media query; a PC sidebar can be narrow in a wide window. */
+.is-phone .daily-murmurs-input,
+.is-mobile .daily-murmurs-input,
+.is-phone .daily-murmurs-edit,
+.is-mobile .daily-murmurs-edit,
+.is-phone .daily-murmurs-search,
+.is-mobile .daily-murmurs-search {
+	font-size: 16px;
+}
+
+.is-phone .daily-murmurs-search-wrap,
+.is-mobile .daily-murmurs-search-wrap {
+	flex-basis: 40px;
+	width: 40px;
+	max-width: 40px;
+	min-width: 40px;
+	min-height: 40px;
+	height: 40px;
+}
+
+.is-phone .daily-murmurs-search-wrap.is-open,
+.is-mobile .daily-murmurs-search-wrap.is-open {
+	flex: 1 1 auto;
+	width: auto;
+	max-width: 100%;
+	min-width: 0;
+}
+
+.is-phone .daily-murmurs-search-wrap .daily-murmurs-search,
+.is-mobile .daily-murmurs-search-wrap .daily-murmurs-search {
+	min-height: 40px;
+	height: 40px;
+	font-size: 16px;
+	padding: 0 10px 0 0;
+}
+
+.is-phone .daily-murmurs-btn,
+.is-mobile .daily-murmurs-btn,
+.is-phone .daily-murmurs-root button.daily-murmurs-post,
+.is-mobile .daily-murmurs-root button.daily-murmurs-post {
+	min-height: 40px;
+	height: 40px;
+	font-size: 16px;
+	padding: 0 12px;
+}
+
+.is-phone .daily-murmurs-root button.daily-murmurs-task-toggle,
+.is-mobile .daily-murmurs-root button.daily-murmurs-task-toggle,
+.is-phone .daily-murmurs-root button.daily-murmurs-search-toggle,
+.is-mobile .daily-murmurs-root button.daily-murmurs-search-toggle,
+.is-phone .daily-murmurs-root button.daily-murmurs-composer-toggle,
+.is-mobile .daily-murmurs-root button.daily-murmurs-composer-toggle,
+.is-phone .daily-murmurs-root button.daily-murmurs-check,
+.is-mobile .daily-murmurs-root button.daily-murmurs-check,
+.is-phone .daily-murmurs-root button.daily-murmurs-stamp,
+.is-mobile .daily-murmurs-root button.daily-murmurs-stamp,
+.is-phone .daily-murmurs-suggest-item,
+.is-mobile .daily-murmurs-suggest-item {
+	min-height: 40px;
+	min-width: 40px;
+}
+
+.is-phone .daily-murmurs-root button.daily-murmurs-task-toggle,
+.is-mobile .daily-murmurs-root button.daily-murmurs-task-toggle,
+.is-phone .daily-murmurs-root button.daily-murmurs-search-toggle,
+.is-mobile .daily-murmurs-root button.daily-murmurs-search-toggle,
+.is-phone .daily-murmurs-root button.daily-murmurs-composer-toggle,
+.is-mobile .daily-murmurs-root button.daily-murmurs-composer-toggle,
+.is-phone .daily-murmurs-root button.daily-murmurs-check,
+.is-mobile .daily-murmurs-root button.daily-murmurs-check {
+	width: 40px;
+	height: 40px;
+}
+
+/* Holds the tag popover inside the leaf so a tap is not "outside" the drawer. */
+.daily-murmurs-leaf {
+	position: relative;
+}
+
+.daily-murmurs-suggest-host {
+	position: absolute;
+	inset: 0;
+	overflow: visible;
+	pointer-events: none;
+	z-index: 50;
+}
+
+.daily-murmurs-suggest-host .daily-murmurs-suggest {
+	pointer-events: auto;
+}
