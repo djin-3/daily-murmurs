@@ -1,0 +1,55 @@
+# mainへのpushごとに、manifest.jsonのバージョンのリリースがまだなければ作る。
+# 本文は release-notes/<バージョン>.md があればそれを使う。
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version without a release
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build and zip
+        if: steps.version.outputs.new == 'true'
+        run: |
+          npm ci
+          npm run release
+
+      - name: Publish
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ -f "release-notes/$VERSION.md" ]; then
+            cp "release-notes/$VERSION.md" notes.md
+          else
+            echo "daily-murmurs.zip を解凍するか、3つのファイルを .obsidian/plugins/daily-murmurs/ に置いてください。data.json は上書きしないでください。" > notes.md
+          fi
+          gh release create "$VERSION" release/daily-murmurs.zip release/main.js release/manifest.json release/styles.css --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md
